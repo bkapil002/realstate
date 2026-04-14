@@ -159,74 +159,98 @@ const Home = () => {
   return (
     <div className="min-h-screen flex flex-col">
 
-      {/* ── Hero Slider ── */}
-      <section className="relative w-full h-96 md:h-screen overflow-hidden">
+ {/* ── Hero Slider ── */}
+<section className="relative w-full overflow-hidden" style={{ height: 'clamp(220px, 50vw, 100vh)' }}>
+  <div
+    className="flex h-full"
+    style={{
+      transform: `translateX(-${currentSlide * 100}%)`,
+      transition: isTransitioning ? 'transform 700ms ease-in-out' : 'none',
+    }}
+  >
+    {heroSlides.map((slide, index) => (
+      <div key={index} className="relative min-w-full h-full flex-shrink-0">
+        <img
+          src={slide.src}
+          alt={slide.title}
+          className="w-full h-full object-cover object-center"
+        />
         <div
-          className="flex h-full"
-          style={{
-            transform: `translateX(-${currentSlide * 100}%)`,
-            transition: isTransitioning ? 'transform 700ms ease-in-out' : 'none',
-          }}
-        >
-          {heroSlides.map((slide, index) => (
-            <div key={index} className="relative min-w-full h-full flex-shrink-0">
-              <img src={slide.src} alt={slide.title} className="w-full h-full object-cover" />
-              <div
-                className="absolute inset-0"
-                style={{ background: 'linear-gradient(135deg, rgba(16,35,72,0.85) 0%, rgba(10,24,48,0.7) 100%)' }}
-              />
-              <div className="absolute inset-0 flex flex-col items-center justify-center text-white z-10 text-center px-4">
-                <h2 className="text-4xl md:text-6xl font-bold mb-4 drop-shadow-lg">
-                  {slide.title}
-                </h2>
-                <p className="text-lg md:text-2xl text-white/80 drop-shadow-md">
-                  {slide.description}
-                </p>
-              </div>
-            </div>
-          ))}
+          className="absolute inset-0"
+          style={{ background: 'linear-gradient(135deg, rgba(16,35,72,0.85) 0%, rgba(10,24,48,0.7) 100%)' }}
+        />
+        <div className="absolute inset-0 flex flex-col items-center justify-center text-white z-10 text-center px-4">
+          <h2
+            className="font-bold mb-2 md:mb-4 drop-shadow-lg"
+            style={{ fontSize: 'clamp(1.4rem, 4vw, 3.75rem)' }}
+          >
+            {slide.title}
+          </h2>
+          <p
+            className="text-white/80 drop-shadow-md"
+            style={{ fontSize: 'clamp(0.85rem, 2vw, 1.5rem)' }}
+          >
+            {slide.description}
+          </p>
         </div>
+      </div>
+    ))}
+  </div>
 
-        {/* Prev Button */}
-        <button
-          onClick={prevSlide}
-          className="absolute left-4 top-1/2 -translate-y-1/2 z-20 flex items-center justify-center w-11 h-11 rounded-full border-2 transition hover:opacity-80"
-          style={{ background: navy, borderColor: 'rgba(255,255,255,0.25)', color: '#fff' }}
-          aria-label="Previous slide"
-        >
-          <ChevronLeft size={20} />
-        </button>
+  {/* Prev Button */}
+  <button
+    onClick={prevSlide}
+    className="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 z-20 flex items-center justify-center rounded-full border-2 transition hover:opacity-80"
+    style={{
+      background: navy,
+      borderColor: 'rgba(255,255,255,0.25)',
+      color: '#fff',
+      width: 'clamp(32px, 4vw, 44px)',
+      height: 'clamp(32px, 4vw, 44px)',
+    }}
+    aria-label="Previous slide"
+  >
+    <ChevronLeft size={'clamp(14px, 2vw, 20px)'} />
+  </button>
 
-        {/* Next Button */}
-        <button
-          onClick={nextSlide}
-          className="absolute right-4 top-1/2 -translate-y-1/2 z-20 flex items-center justify-center w-11 h-11 rounded-full border-2 transition hover:opacity-80"
-          style={{ background: navy, borderColor: 'rgba(255,255,255,0.25)', color: '#fff' }}
-          aria-label="Next slide"
-        >
-          <ChevronRight size={20} />
-        </button>
+  {/* Next Button */}
+  <button
+    onClick={nextSlide}
+    className="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 z-20 flex items-center justify-center rounded-full border-2 transition hover:opacity-80"
+    style={{
+      background: navy,
+      borderColor: 'rgba(255,255,255,0.25)',
+      color: '#fff',
+      width: 'clamp(32px, 4vw, 44px)',
+      height: 'clamp(32px, 4vw, 44px)',
+    }}
+    aria-label="Next slide"
+  >
+    <ChevronRight size={'clamp(14px, 2vw, 20px)'} />
+  </button>
 
-        {/* Dots — only 3 real dots */}
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2 z-20">
-          {realSlides.map((_, index) => (
-            <button
-              key={index}
-              onClick={() => { setIsTransitioning(true); setCurrentSlide(index + 1); }}
-              className="w-3 h-3 rounded-full border-none cursor-pointer transition"
-              style={{
-                background:
-                  currentSlide === index + 1 ||
-                  (currentSlide === 0 && index === realSlides.length - 1) ||
-                  (currentSlide === heroSlides.length - 1 && index === 0)
-                    ? '#fff'
-                    : 'rgba(255,255,255,0.35)'
-              }}
-              aria-label={`Go to slide ${index + 1}`}
-            />
-          ))}
-        </div>
-      </section>
+  {/* Dots */}
+  <div className="absolute bottom-3 md:bottom-6 left-1/2 -translate-x-1/2 flex gap-1.5 md:gap-2 z-20">
+    {realSlides.map((_, index) => (
+      <button
+        key={index}
+        onClick={() => { setIsTransitioning(true); setCurrentSlide(index + 1); }}
+        className="rounded-full border-none cursor-pointer transition-all"
+        style={{
+          width: 'clamp(6px, 1.5vw, 12px)',
+          height: 'clamp(6px, 1.5vw, 12px)',
+          background:
+            currentSlide === index + 1 ||
+            (currentSlide === 0 && index === realSlides.length - 1) ||
+            (currentSlide === heroSlides.length - 1 && index === 0)
+              ? '#fff'
+              : 'rgba(255,255,255,0.35)'
+        }}
+        aria-label={`Go to slide ${index + 1}`}
+      />
+    ))}
+  </div>
+</section>
 
       {/* ── Video Section ── */}
       <section
