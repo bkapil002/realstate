@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { MapPin, Bed, ShowerHead, Ruler, PlayCircle, ChevronLeft, ChevronRight } from 'lucide-react';
+import axios from "axios";
+
 const Home = () => {
-  const [currentSlide, setCurrentSlide] = useState(0);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [enquiryForm, setEnquiryForm] = useState({
     name: '',
     email: '',
@@ -10,26 +12,60 @@ const Home = () => {
     message: ''
   });
 
-  const heroSlides = [
+  const realSlides = [
     {
-      type: 'image',
-      src: 'https://images.unsplash.com/photo-1632152683081-28923830268d?q=80&w=1074&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+      src: 'https://images.unsplash.com/photo-1632152683081-28923830268d?q=80&w=1074&auto=format&fit=crop',
       title: 'Luxury Apartments',
       description: 'Experience modern living at its finest'
     },
     {
-      type: 'image',
       src: 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?w=1200&h=600&fit=crop',
       title: 'Villa Properties',
       description: 'Your dream villa awaits'
     },
     {
-      type: 'image',
-      src: 'https://images.unsplash.com/photo-1570129477492-45c003edd2be?q=80&w=1470&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
+      src: 'https://images.unsplash.com/photo-1570129477492-45c003edd2be?q=80&w=1470&auto=format&fit=crop',
       title: 'Commercial Spaces',
       description: 'Perfect for your business'
     }
   ];
+
+  // [clone-of-last, slide1, slide2, slide3, clone-of-first]
+  const heroSlides = [realSlides[realSlides.length - 1], ...realSlides, realSlides[0]];
+
+  const [currentSlide, setCurrentSlide] = useState(1);
+  const [isTransitioning, setIsTransitioning] = useState(true);
+
+  const nextSlide = () => {
+    setIsTransitioning(true);
+    setCurrentSlide((prev) => prev + 1);
+  };
+
+  const prevSlide = () => {
+    setIsTransitioning(true);
+    setCurrentSlide((prev) => prev - 1);
+  };
+
+  // Silent jump after transition ends
+  useEffect(() => {
+    if (currentSlide === heroSlides.length - 1) {
+      setTimeout(() => {
+        setIsTransitioning(false);
+        setCurrentSlide(1);
+      }, 700);
+    } else if (currentSlide === 0) {
+      setTimeout(() => {
+        setIsTransitioning(false);
+        setCurrentSlide(realSlides.length);
+      }, 700);
+    }
+  }, [currentSlide]);
+
+  // Auto-play
+  useEffect(() => {
+    const timer = setInterval(nextSlide, 4000);
+    return () => clearInterval(timer);
+  }, []);
 
   const videos = [
     {
@@ -51,14 +87,6 @@ const Home = () => {
       description: 'Perfect location for your business ventures'
     }
   ];
-
-  const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
-  const prevSlide = () => setCurrentSlide((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
-
-  useEffect(() => {
-  const timer = setInterval(nextSlide, 4000);
-  return () => clearInterval(timer);
-}, [currentSlide]);
 
   const properties = [
     {
@@ -104,44 +132,62 @@ const Home = () => {
     setEnquiryForm(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleEnquirySubmit = (e) => {
+  const handleEnquirySubmit = async (e) => {
     e.preventDefault();
-    console.log('Enquiry submitted:', enquiryForm);
-    alert('Thank you! We will contact you soon.');
-    setEnquiryForm({ name: '', email: '', phone: '', property: '', message: '' });
+    setIsSubmitting(true);
+    try {
+      await axios.post("http://localhost:5000/send-email", {
+        fullName: enquiryForm.name,
+        email: enquiryForm.email,
+        phone: enquiryForm.phone,
+        selectedProperty: enquiryForm.property,
+        message: enquiryForm.message,
+      });
+      alert("✅ Enquiry sent successfully!");
+      setEnquiryForm({ name: '', email: '', phone: '', property: '', message: '' });
+    } catch (error) {
+      console.error(error);
+      alert("❌ Failed to send enquiry");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const navy = '#102348';
   const navyDark = '#0a1830';
-  const navyMid = '#1a3460';
 
   return (
     <div className="min-h-screen flex flex-col">
-      <section className="relative w-full h-96 md:h-screen overflow-hidden">
-        {heroSlides.map((slide, index) => (
-          <div
-            key={index}
-            className={`absolute inset-0 transition-opacity duration-1000 ${
-              index === currentSlide ? 'opacity-100' : 'opacity-0'
-            }`}
-          >
-            <img src={slide.src} alt={slide.title} className="w-full h-full object-cover" />
-            <div
-              className="absolute inset-0"
-              style={{ background: 'linear-gradient(135deg, rgba(16,35,72,0.85) 0%, rgba(10,24,48,0.7) 100%)' }}
-            />
-          </div>
-        ))}
 
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-white z-10 text-center px-4">
-          <h2 className="text-4xl md:text-6xl font-bold mb-4 drop-shadow-lg">
-            {heroSlides[currentSlide].title}
-          </h2>
-          <p className="text-lg md:text-2xl text-white/80 drop-shadow-md">
-            {heroSlides[currentSlide].description}
-          </p>
+      {/* ── Hero Slider ── */}
+      <section className="relative w-full h-96 md:h-screen overflow-hidden">
+        <div
+          className="flex h-full"
+          style={{
+            transform: `translateX(-${currentSlide * 100}%)`,
+            transition: isTransitioning ? 'transform 700ms ease-in-out' : 'none',
+          }}
+        >
+          {heroSlides.map((slide, index) => (
+            <div key={index} className="relative min-w-full h-full flex-shrink-0">
+              <img src={slide.src} alt={slide.title} className="w-full h-full object-cover" />
+              <div
+                className="absolute inset-0"
+                style={{ background: 'linear-gradient(135deg, rgba(16,35,72,0.85) 0%, rgba(10,24,48,0.7) 100%)' }}
+              />
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-white z-10 text-center px-4">
+                <h2 className="text-4xl md:text-6xl font-bold mb-4 drop-shadow-lg">
+                  {slide.title}
+                </h2>
+                <p className="text-lg md:text-2xl text-white/80 drop-shadow-md">
+                  {slide.description}
+                </p>
+              </div>
+            </div>
+          ))}
         </div>
 
+        {/* Prev Button */}
         <button
           onClick={prevSlide}
           className="absolute left-4 top-1/2 -translate-y-1/2 z-20 flex items-center justify-center w-11 h-11 rounded-full border-2 transition hover:opacity-80"
@@ -150,6 +196,8 @@ const Home = () => {
         >
           <ChevronLeft size={20} />
         </button>
+
+        {/* Next Button */}
         <button
           onClick={nextSlide}
           className="absolute right-4 top-1/2 -translate-y-1/2 z-20 flex items-center justify-center w-11 h-11 rounded-full border-2 transition hover:opacity-80"
@@ -159,13 +207,21 @@ const Home = () => {
           <ChevronRight size={20} />
         </button>
 
+        {/* Dots — only 3 real dots */}
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2 z-20">
-          {heroSlides.map((_, index) => (
+          {realSlides.map((_, index) => (
             <button
               key={index}
-              onClick={() => setCurrentSlide(index)}
+              onClick={() => { setIsTransitioning(true); setCurrentSlide(index + 1); }}
               className="w-3 h-3 rounded-full border-none cursor-pointer transition"
-              style={{ background: index === currentSlide ? '#fff' : 'rgba(255,255,255,0.35)' }}
+              style={{
+                background:
+                  currentSlide === index + 1 ||
+                  (currentSlide === 0 && index === realSlides.length - 1) ||
+                  (currentSlide === heroSlides.length - 1 && index === 0)
+                    ? '#fff'
+                    : 'rgba(255,255,255,0.35)'
+              }}
               aria-label={`Go to slide ${index + 1}`}
             />
           ))}
@@ -183,7 +239,6 @@ const Home = () => {
             <p className="text-white/60 text-lg">Watch virtual tours of our amazing properties</p>
             <div className="w-12 h-0.5 bg-white/30 mx-auto mt-3" />
           </div>
-
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             {videos.map((video) => (
               <div key={video.id} className="group cursor-pointer">
@@ -220,7 +275,6 @@ const Home = () => {
             <p className="text-gray-500 text-lg">Explore our premium collection of properties</p>
             <div className="w-12 h-0.5 mx-auto mt-3" style={{ background: navy }} />
           </div>
-
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {properties.map((property) => (
               <div
@@ -235,17 +289,14 @@ const Home = () => {
                     className="w-full h-full object-cover group-hover:scale-110 transition duration-300"
                   />
                 </div>
-
                 <div className="p-5">
                   <h3 className="text-lg font-bold mb-2" style={{ color: navy }}>
                     {property.name}
                   </h3>
-
                   <div className="flex items-center gap-1.5 text-sm text-gray-500 mb-3">
                     <MapPin size={13} style={{ color: navy }} className="flex-shrink-0" />
                     <span>{property.location}</span>
                   </div>
-
                   <div className="flex gap-3 text-sm text-gray-600 py-3 border-t border-b border-gray-100 mb-4">
                     {property.beds > 0 && (
                       <div className="flex items-center gap-1.5">
@@ -262,7 +313,6 @@ const Home = () => {
                       <span>{property.sqft}</span>
                     </div>
                   </div>
-
                   <button
                     className="w-full py-2 rounded-lg text-white font-semibold text-sm transition hover:opacity-85"
                     style={{ background: navy }}
@@ -291,7 +341,6 @@ const Home = () => {
             <h2 className="text-4xl font-bold text-white mb-3">Interested? Let's Connect!</h2>
             <p className="text-white/65 text-lg">Send us an enquiry and our team will get back to you shortly</p>
           </div>
-
           <form onSubmit={handleEnquirySubmit} className="bg-white rounded-2xl p-8 shadow-2xl">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
               <input
@@ -319,7 +368,6 @@ const Home = () => {
                 required
               />
             </div>
-
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-5">
               <input
                 type="tel"
@@ -348,7 +396,6 @@ const Home = () => {
                 ))}
               </select>
             </div>
-
             <textarea
               name="message"
               placeholder="Your Message (Optional)"
@@ -360,13 +407,32 @@ const Home = () => {
               onFocus={e => (e.target.style.borderColor = navy)}
               onBlur={e => (e.target.style.borderColor = '#dce3f0')}
             />
-
             <button
               type="submit"
-              className="w-full py-3 rounded-xl text-white font-bold text-lg transition hover:opacity-85"
-              style={{ background: navy }}
+              disabled={isSubmitting}
+              className="w-full py-3 rounded-xl text-white font-bold text-lg transition"
+              style={{
+                background: navy,
+                opacity: isSubmitting ? 0.7 : 1,
+                cursor: isSubmitting ? 'not-allowed' : 'pointer',
+              }}
             >
-              Send Enquiry Now
+              {isSubmitting ? (
+                <span className="flex items-center justify-center gap-2">
+                  <svg
+                    className="animate-spin h-5 w-5 text-white"
+                    xmlns="http://www.w3.org/2000/svg"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                  >
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z" />
+                  </svg>
+                  Sending...
+                </span>
+              ) : (
+                'Send Enquiry Now'
+              )}
             </button>
           </form>
         </div>
